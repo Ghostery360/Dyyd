@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Auth Firebase Email</title>
+
+  <style>
+    body {
+      background: #0f172a;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+
+    .box {
+      width: 340px;
+      margin: 90px auto;
+      padding: 20px;
+      background: #1e293b;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    input, button {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 15px;
+    }
+
+    button {
+      background: #22c55e;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      background: gray;
+      cursor: not-allowed;
+    }
+
+    .link {
+      color: #38bdf8;
+      margin-top: 10px;
+      display: block;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    #msg {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== INSCRIPTION ===== -->
+  <div class="box" id="signup">
+    <h2>Créer un compte</h2>
+
+    <input id="signupEmail" type="email" placeholder="Email">
+    <input id="signupPassword" type="password" placeholder="Mot de passe (6+)">
+
+    <button id="signupBtn">Créer le compte</button>
+    <span class="link" onclick="showLogin()">Déjà un compte ?</span>
+
+    <p id="msg"></p>
+  </div>
+
+  <!-- ===== CONNEXION ===== -->
+  <div class="box" id="login" style="display:none;">
+    <h2>Connexion</h2>
+
+    <input id="loginEmail" type="email" placeholder="Email">
+    <input id="loginPassword" type="password" placeholder="Mot de passe">
+
+    <button id="loginBtn">Se connecter</button>
+    <span class="link" onclick="showSignup()">Créer un compte</span>
+
+    <p id="msgLogin"></p>
+  </div>
+
+  <!-- ===== JS FIREBASE ===== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+
+    // CONFIG FIREBASE
+    const firebaseConfig = {
+      apiKey: "AIzaSyAQw-n9r7flU7VPtfdIDHYnU-TWd_-1Sc0",
+      authDomain: "anonyx-76c8f.firebaseapp.com",
+      projectId: "anonyx-76c8f",
+      storageBucket: "anonyx-76c8f.firebasestorage.app",
+      messagingSenderId: "1087372973366",
+      appId: "1:1087372973366:web:c731c94d1c5006c5160f97"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // UI
+    const signupBox = document.getElementById("signup");
+    const loginBox = document.getElementById("login");
+
+    window.showLogin = () => {
+      signupBox.style.display = "none";
+      loginBox.style.display = "block";
+    };
+
+    window.showSignup = () => {
+      loginBox.style.display = "none";
+      signupBox.style.display = "block";
+    };
+
+    // INSCRIPTION
+    document.getElementById("signupBtn").onclick = async (e) => {
+      e.target.disabled = true;
+      msg.innerText = "Création du compte...";
+
+      try {
+        const email = signupEmail.value.trim();
+        const password = signupPassword.value;
+
+        if (!email || password.length < 6) {
+          throw new Error("Email valide et mot de passe ≥ 6 caractères");
+        }
+
+        const res = await createUserWithEmailAndPassword(auth, email, password);
+
+        await setDoc(doc(db, "users", res.user.uid), {
+          uid: res.user.uid,
+          email: res.user.email,
+          createdAt: Date.now()
+        });
+
+        msg.innerText = "Compte créé ✅ Connecte-toi";
+
+      } catch (err) {
+        if (err.code === "auth/email-already-in-use") {
+          msg.innerText = "Email déjà utilisé";
+        } else {
+          msg.innerText = err.message;
+        }
+      }
+
+      e.target.disabled = false;
+    };
+
+    // CONNEXION
+    document.getElementById("loginBtn").onclick = async (e) => {
+      e.target.disabled = true;
+      msgLogin.innerText = "Connexion...";
+
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          loginEmail.value.trim(),
+          loginPassword.value
+        );
+        msgLogin.innerText = "Connexion réussie ✅";
+      } catch {
+        msgLogin.innerText = "Email ou mot de passe incorrect ❌";
+      }
+
+      e.target.disabled = false;
+    };
+
+    // SESSION
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        console.log("Connecté :", user.email);
+      }
+    });
+  </script>
+
+</body>
+</html>
